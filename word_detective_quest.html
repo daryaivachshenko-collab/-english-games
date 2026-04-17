@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operation: Word Detective</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1209;
+    --paper: #f5edd6;
+    --aged: #e8d5a3;
+    --stamp-red: #c0392b;
+    --stamp-blue: #1a3a5c;
+    --accent: #8b6914;
+    --shadow: rgba(26,18,9,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #2c1810;
+    background-image: 
+      repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    min-height: 100vh;
+    font-family: 'Courier Prime', monospace;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--paper);
+    border: 3px double var(--ink);
+    padding: 24px 40px;
+    text-align: center;
+    position: relative;
+    max-width: 800px;
+    width: 100%;
+    margin-bottom: 20px;
+    box-shadow: 6px 6px 0 var(--shadow), 12px 12px 0 rgba(0,0,0,0.1);
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--ink);
+    pointer-events: none;
+  }
+  .case-label {
+    font-family: 'Special Elite', cursive;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .title {
+    font-family: 'Special Elite', cursive;
+    font-size: clamp(28px, 6vw, 48px);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #555;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .stamp {
+    position: absolute;
+    top: 14px; right: 18px;
+    border: 3px solid var(--stamp-red);
+    color: var(--stamp-red);
+    font-family: 'Special Elite', cursive;
+    font-size: 11px;
+    padding: 4px 8px;
+    letter-spacing: 2px;
+    transform: rotate(8deg);
+    opacity: 0.85;
+  }
+
+  /* GROUP SELECTOR */
+  .group-select-wrapper {
+    max-width: 800px;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .group-select-label {
+    font-family: 'Special Elite', cursive;
+    color: var(--aged);
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+    text-align: center;
+  }
+  .group-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .group-btn {
+    background: var(--aged);
+    border: 2px solid var(--ink);
+    padding: 14px 8px;
+    font-family: 'Special Elite', cursive;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+    box-shadow: 3px 3px 0 var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .group-btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--shadow); }
+  .group-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    transform: translate(1px,1px);
+    box-shadow: 1px 1px 0 var(--shadow);
+  }
+  .group-btn .group-number { font-size: 22px; display: block; }
+  .group-btn .group-name { font-size: 11px; letter-spacing: 1px; opacity: 0.8; display: block; margin-top: 2px; }
+
+  /* MAIN AREA */
+  .main-area {
+    max-width: 800px;
+    width: 100%;
+  }
+
+  /* WELCOME CARD */
+  .welcome-card {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 30px;
+    text-align: center;
+    box-shadow: 6px 6px 0 var(--shadow);
+  }
+  .welcome-card p { font-size: 15px; line-height: 1.8; color: #444; }
+  .welcome-card strong { font-family: 'Special Elite', cursive; color: var(--ink); }
+
+  /* QUEST CARD */
+  .quest-card {
+    display: none;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .quest-card.visible { display: block; animation: unfold 0.4s ease; }
+  @keyframes unfold {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-header {
+    padding: 20px 30px 16px;
+    border-bottom: 2px dashed var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+  }
+  .card-header .badge {
+    font-family: 'Special Elite', cursive;
+    font-size: 36px;
+    width: 56px; height: 56px;
+    border: 3px solid var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .card-header-text h2 {
+    font-family: 'Special Elite', cursive;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .card-header-text p {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 3px;
+  }
+  .classified {
+    position: absolute; right: 20px; top: 20px;
+    border: 2px solid var(--stamp-blue);
+    color: var(--stamp-blue);
+    font-family: 'Special Elite', cursive;
+    font-size: 10px;
+    padding: 3px 7px;
+    letter-spacing: 2px;
+    transform: rotate(-5deg);
+  }
+
+  /* STAGES */
+  .stages { padding: 20px 30px 30px; }
+  .stage {
+    margin-bottom: 24px;
+    border-left: 3px solid var(--ink);
+    padding-left: 16px;
+  }
+  .stage-title {
+    font-family: 'Special Elite', cursive;
+    font-size: 15px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-num {
+    background: var(--ink);
+    color: var(--paper);
+    width: 22px; height: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .stage-time {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-left: auto;
+  }
+
+  /* IDIOMS LIST */
+  .idioms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .idiom-card {
+    background: var(--aged);
+    border: 1px solid var(--ink);
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .idiom-card .en { font-weight: 700; }
+  .idiom-card .hint { font-size: 11px; color: #666; font-style: italic; margin-top: 2px; }
+
+  /* ERRORS LIST */
+  .error-item {
+    background: #fff9f0;
+    border: 1px solid #d4b896;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    position: relative;
+  }
+  .error-mark { color: var(--stamp-red); font-weight: 700; }
+
+  /* ANSWER FORM */
+  .answer-form {
+    background: #fffdf7;
+    border: 1px dashed var(--accent);
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .answer-form label {
+    font-family: 'Special Elite', cursive;
+    font-size: 12px;
+    letter-spacing: 1px;
+    display: block;
+    margin-bottom: 6px;
+    color: var(--accent);
+  }
+  .answer-form textarea, .answer-form input[type="text"] {
+    width: 100%;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    padding: 8px 10px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 13px;
+    resize: vertical;
+    margin-bottom: 10px;
+  }
+  .answer-form textarea { min-height: 70px; }
+
+  /* SUBMIT BUTTON */
+  .submit-btn {
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 12px 28px;
+    font-family: 'Special Elite', cursive;
+    font-size: 15px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    transition: all 0.15s;
+  }
+  .submit-btn:hover { background: #2c1810; }
+  .submit-btn:active { transform: scale(0.98); }
+
+  /* SUCCESS */
+  .success-banner {
+    display: none;
+    background: var(--ink);
+    color: var(--paper);
+    text-align: center;
+    padding: 20px;
+    font-family: 'Special Elite', cursive;
+    font-size: 18px;
+    letter-spacing: 2px;
+    animation: unfold 0.4s ease;
+  }
+  .success-banner.show { display: block; }
+  .success-banner .checkmark { font-size: 32px; display: block; margin-bottom: 6px; }
+
+  /* PROGRESS BAR */
+  .progress-area {
+    padding: 0 30px 20px;
+  }
+  .progress-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--aged);
+    border: 1px solid var(--ink);
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--ink);
+    transition: width 0.4s ease;
+  }
+
+  /* TABS */
+  .tab-nav {
+    display: flex;
+    border-bottom: 2px solid var(--ink);
+    padding: 0 30px;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    font-family: 'Special Elite', cursive;
+    font-size: 13px;
+    padding: 10px 16px 8px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    color: #888;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab-content { display: none; padding: 20px 30px; }
+  .tab-content.active { display: block; }
+
+  .note { font-size: 12px; color: #777; font-style: italic; line-height: 1.6; }
+  .divider { border: none; border-top: 1px dashed var(--ink); margin: 16px 0; }
+
+  @media (max-width: 600px) {
+    .group-buttons { grid-template-columns: repeat(2, 1fr); }
+    .card-header { padding: 16px 18px; }
+    .stages { padding: 16px 18px 24px; }
+    .tab-nav { padding: 0 18px; }
+    .tab-content { padding: 16px 18px; }
+    .progress-area { padding: 0 18px 16px; }
+    .idioms-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="stamp">CONFIDENTIAL</div>
+  <div class="case-label">Case File #001 · Methodological Bureau</div>
+  <div class="title">🔍 Operation: Word Detective</div>
+  <div class="subtitle">Group Quest · Lexis & Phraseology</div>
+</div>
+
+<div class="group-select-wrapper">
+  <span class="group-select-label">▶ Select your group to open your case file</span>
+  <div class="group-buttons">
+    <button class="group-btn" onclick="selectGroup(1)">
+      <span class="group-number">🕵️</span>
+      <span class="group-name">Group 1<br>«The Owls»</span>
+    </button>
+    <button class="group-btn" onclick="selectGroup(2)">
+      <span class="group-number">🦊</span>
+      <span class="group-name">Group 2<br>«The Foxes»</span>
+    </button>
+    <button class="group-btn" onclick="selectGroup(3)">
+      <span class="group-number">🐺</span>
+      <span class="group-name">Group 3<br>«The Wolves»</span>
+    </button>
+    <button class="group-btn" onclick="selectGroup(4)">
+      <span class="group-number">🦅</span>
+      <span class="group-name">Group 4<br>«The Eagles»</span>
+    </button>
+  </div>
+</div>
+
+<div class="main-area">
+  <!-- Welcome -->
+  <div class="welcome-card" id="welcome">
+    <p>👆 Choose your group above to receive your <strong>classified case file.</strong><br>
+    Each group has a unique set of idioms and tasks.<br>
+    Work together — every detective counts!</p>
+  </div>
+
+  <!-- GROUP 1 -->
+  <div class="quest-card" id="group-1">
+    <div class="card-header">
+      <div class="badge">🕵️</div>
+      <div class="card-header-text">
+        <h2>Group 1 · «The Owls»</h2>
+        <p>Animal Idioms · Case File A</p>
+      </div>
+      <div class="classified">TOP SECRET</div>
+    </div>
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('g1',1)">📋 Stage 1</button>
+      <button class="tab-btn" onclick="switchTab('g1',2)">🔎 Stage 2</button>
+      <button class="tab-btn" onclick="switchTab('g1',3)">✏️ Stage 3</button>
+    </div>
+    <div class="progress-area">
+      <div class="progress-label">Mission progress</div>
+      <div class="progress-bar"><div class="progress-fill" id="g1-progress" style="width:33%"></div></div>
+    </div>
+
+    <!-- Stage 1 -->
+    <div class="tab-content active" id="g1-tab1">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">1</span>
+          Identify the Suspects — Sort these idioms!
+          <span class="stage-time">⏱ 5 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Below are 8 animal idioms. Your mission: identify what <strong>theme/emotion</strong> each one expresses (e.g. «danger», «speed», «stubbornness»…).</p>
+        <div class="idioms-grid">
+          <div class="idiom-card"><div class="en">Let the cat out of the bag</div><div class="hint">What does it mean?</div></div>
+          <div class="idiom-card"><div class="en">Kill two birds with one stone</div><div class="hint">What does it mean?</div></div>
+          <div class="idiom-card"><div class="en">The elephant in the room</div><div class="hint">What does it mean?</div></div>
+          <div class="idiom-card"><div class="en">Hold your horses</div><div class="hint">What does it mean?</div></div>
+          <div class="idiom-card"><div class="en">A wolf in sheep's clothing</div><div class="hint">What does it mean?</div></div>
+          <div class="idiom-card"><div class="en">Barking up the wrong tree</div><div class="hint">What does it mean?</div></div>
+          <div class="idiom-card"><div class="en">Cry wolf</div><div class="hint">What does it mean?</div></div>
+          <div class="idiom-card"><div class="en">Get off one's high horse</div><div class="hint">What does it mean?</div></div>
+        </div>
+        <div class="answer-form">
+          <label>▶ YOUR ANSWER: Write the theme and meaning for each idiom</label>
+          <textarea id="g1-a1" placeholder="1. Let the cat out of the bag — theme: ... meaning: ...&#10;2. Kill two birds with one stone — ...&#10;3. ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g1',1)">✓ SAVE &amp; CONTINUE TO STAGE 2 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 2 -->
+    <div class="tab-content" id="g1-tab2">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">2</span>
+          Catch the Liar — Find the mistake!
+          <span class="stage-time">⏱ 8 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Each sentence uses an idiom <strong>incorrectly</strong>. Find the error and write the correct version.</p>
+        <div class="error-item">1. <span class="error-mark">"It was raining cats and dogs, so we decided to go for a swim in the sea."</span></div>
+        <div class="error-item">2. <span class="error-mark">"She let the cat out of the bag about the surprise party — now everyone is even more excited to keep the secret."</span></div>
+        <div class="error-item">3. <span class="error-mark">"Don't bark up the wrong tree — you've definitely found the right person to help you."</span></div>
+        <div class="error-item">4. <span class="error-mark">"He's a wolf in sheep's clothing, which is why everyone trusts him so completely."</span></div>
+        <div class="error-item">5. <span class="error-mark">"Hold your horses! We should rush and not waste a single second."</span></div>
+        <div class="answer-form">
+          <label>▶ YOUR CORRECTIONS</label>
+          <textarea id="g1-a2" placeholder="1. Error: ... → Correction: ...&#10;2. Error: ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g1',2)">✓ SAVE &amp; CONTINUE TO STAGE 3 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 3 -->
+    <div class="tab-content" id="g1-tab3">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">3</span>
+          Create Your Own Clue!
+          <span class="stage-time">⏱ 7 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Create <strong>2 short classroom situations</strong> (2–3 sentences each) where the idiom is hinted at but NOT named. Other groups will guess which idiom fits!</p>
+        <div class="answer-form">
+          <label>▶ SITUATION 1</label>
+          <textarea id="g1-a3a" placeholder="e.g. The teacher noticed that nobody mentioned the broken window during the meeting. Everyone saw it. Everyone knew. But no one said a word... "></textarea>
+          <label>▶ SITUATION 2</label>
+          <textarea id="g1-a3b" placeholder="Write your second situation here..."></textarea>
+          <button class="submit-btn" onclick="finalSubmit('g1')">🔍 SUBMIT CASE FILE — MISSION COMPLETE!</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="success-banner" id="g1-success">
+      <span class="checkmark">🏆</span>
+      CASE CLOSED! «THE OWLS» HAVE CRACKED THE CODE!<br>
+      <span style="font-size:13px;opacity:0.8;">Prepare to present your situations to other groups.</span>
+    </div>
+  </div>
+
+  <!-- GROUP 2 -->
+  <div class="quest-card" id="group-2">
+    <div class="card-header">
+      <div class="badge">🦊</div>
+      <div class="card-header-text">
+        <h2>Group 2 · «The Foxes»</h2>
+        <p>Body Part Idioms · Case File B</p>
+      </div>
+      <div class="classified">TOP SECRET</div>
+    </div>
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('g2',1)">📋 Stage 1</button>
+      <button class="tab-btn" onclick="switchTab('g2',2)">🔎 Stage 2</button>
+      <button class="tab-btn" onclick="switchTab('g2',3)">✏️ Stage 3</button>
+    </div>
+    <div class="progress-area">
+      <div class="progress-label">Mission progress</div>
+      <div class="progress-bar"><div class="progress-fill" id="g2-progress" style="width:33%"></div></div>
+    </div>
+
+    <div class="tab-content active" id="g2-tab1">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">1</span>
+          Identify the Suspects — Sort these idioms!
+          <span class="stage-time">⏱ 5 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">8 idioms with body parts. Write which body part is used and the meaning of each idiom.</p>
+        <div class="idioms-grid">
+          <div class="idiom-card"><div class="en">Cost an arm and a leg</div><div class="hint">Body part + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Keep an eye on</div><div class="hint">Body part + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Put your foot in your mouth</div><div class="hint">Body part + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Break a leg</div><div class="hint">Body part + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Turn a blind eye</div><div class="hint">Body part + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Give someone the cold shoulder</div><div class="hint">Body part + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Bite off more than you can chew</div><div class="hint">Body part + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Get cold feet</div><div class="hint">Body part + meaning?</div></div>
+        </div>
+        <div class="answer-form">
+          <label>▶ YOUR ANSWER: Body part used + meaning</label>
+          <textarea id="g2-a1" placeholder="1. Cost an arm and a leg — body parts: arm, leg — meaning: very expensive&#10;2. ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g2',1)">✓ SAVE &amp; CONTINUE TO STAGE 2 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="g2-tab2">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">2</span>
+          Catch the Liar — Find the mistake!
+          <span class="stage-time">⏱ 8 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Each sentence uses a body part idiom incorrectly. Correct it!</p>
+        <div class="error-item">1. <span class="error-mark">"Break a leg!" he said sadly, hoping she would fail the audition.</span></div>
+        <div class="error-item">2. <span class="error-mark">The new laptop costs an arm and a leg — only $5! What a bargain.</span></div>
+        <div class="error-item">3. <span class="error-mark">She turned a blind eye to the cheating, so she immediately reported it to the principal.</span></div>
+        <div class="error-item">4. <span class="error-mark">He got cold feet before the wedding and decided to go through with it calmly.</span></div>
+        <div class="error-item">5. <span class="error-mark">She put her foot in her mouth and the conversation went perfectly — everyone was very pleased.</span></div>
+        <div class="answer-form">
+          <label>▶ YOUR CORRECTIONS</label>
+          <textarea id="g2-a2" placeholder="1. Error: ... → Correction: ...&#10;2. ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g2',2)">✓ SAVE &amp; CONTINUE TO STAGE 3 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="g2-tab3">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">3</span>
+          Create Your Own Clue!
+          <span class="stage-time">⏱ 7 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Create 2 short classroom situations hinting at a body part idiom — without naming it!</p>
+        <div class="answer-form">
+          <label>▶ SITUATION 1</label>
+          <textarea id="g2-a3a" placeholder="Describe a situation that hints at one of your idioms..."></textarea>
+          <label>▶ SITUATION 2</label>
+          <textarea id="g2-a3b" placeholder="Describe a second situation..."></textarea>
+          <button class="submit-btn" onclick="finalSubmit('g2')">🔍 SUBMIT CASE FILE — MISSION COMPLETE!</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="success-banner" id="g2-success">
+      <span class="checkmark">🏆</span>
+      CASE CLOSED! «THE FOXES» HAVE CRACKED THE CODE!<br>
+      <span style="font-size:13px;opacity:0.8;">Prepare to present your situations to other groups.</span>
+    </div>
+  </div>
+
+  <!-- GROUP 3 -->
+  <div class="quest-card" id="group-3">
+    <div class="card-header">
+      <div class="badge">🐺</div>
+      <div class="card-header-text">
+        <h2>Group 3 · «The Wolves»</h2>
+        <p>Food &amp; Colour Idioms · Case File C</p>
+      </div>
+      <div class="classified">TOP SECRET</div>
+    </div>
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('g3',1)">📋 Stage 1</button>
+      <button class="tab-btn" onclick="switchTab('g3',2)">🔎 Stage 2</button>
+      <button class="tab-btn" onclick="switchTab('g3',3)">✏️ Stage 3</button>
+    </div>
+    <div class="progress-area">
+      <div class="progress-label">Mission progress</div>
+      <div class="progress-bar"><div class="progress-fill" id="g3-progress" style="width:33%"></div></div>
+    </div>
+
+    <div class="tab-content active" id="g3-tab1">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">1</span>
+          Identify the Suspects — Sort these idioms!
+          <span class="stage-time">⏱ 5 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">8 idioms with food or colours. Sort them into two groups and explain each meaning.</p>
+        <div class="idioms-grid">
+          <div class="idiom-card"><div class="en">Spill the beans</div><div class="hint">Food or colour?</div></div>
+          <div class="idiom-card"><div class="en">Once in a blue moon</div><div class="hint">Food or colour?</div></div>
+          <div class="idiom-card"><div class="en">Bite the bullet</div><div class="hint">Food or colour?</div></div>
+          <div class="idiom-card"><div class="en">Caught red-handed</div><div class="hint">Food or colour?</div></div>
+          <div class="idiom-card"><div class="en">Piece of cake</div><div class="hint">Food or colour?</div></div>
+          <div class="idiom-card"><div class="en">Green with envy</div><div class="hint">Food or colour?</div></div>
+          <div class="idiom-card"><div class="en">Cry over spilt milk</div><div class="hint">Food or colour?</div></div>
+          <div class="idiom-card"><div class="en">Out of the blue</div><div class="hint">Food or colour?</div></div>
+        </div>
+        <div class="answer-form">
+          <label>▶ YOUR ANSWER: Group (food/colour) + meaning</label>
+          <textarea id="g3-a1" placeholder="FOOD idioms:&#10;1. Spill the beans — meaning: to reveal a secret&#10;2. ...&#10;&#10;COLOUR idioms:&#10;1. Once in a blue moon — meaning: ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g3',1)">✓ SAVE &amp; CONTINUE TO STAGE 2 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="g3-tab2">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">2</span>
+          Catch the Liar — Find the mistake!
+          <span class="stage-time">⏱ 8 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Find the incorrect use and correct it!</p>
+        <div class="error-item">1. <span class="error-mark">The maths test was a piece of cake — I failed every question.</span></div>
+        <div class="error-item">2. <span class="error-mark">She spilled the beans about the party, so now it's a wonderful surprise for everyone.</span></div>
+        <div class="error-item">3. <span class="error-mark">He was caught red-handed returning the stolen wallet — what a dishonest person.</span></div>
+        <div class="error-item">4. <span class="error-mark">We go on holiday once in a blue moon — about three times every week.</span></div>
+        <div class="error-item">5. <span class="error-mark">Don't cry over spilt milk — it happened, so let's worry about it forever and never move on.</span></div>
+        <div class="answer-form">
+          <label>▶ YOUR CORRECTIONS</label>
+          <textarea id="g3-a2" placeholder="1. Error: ... → Correction: ...&#10;2. ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g3',2)">✓ SAVE &amp; CONTINUE TO STAGE 3 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="g3-tab3">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">3</span>
+          Create Your Own Clue!
+          <span class="stage-time">⏱ 7 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Create 2 classroom situations — food or colour idiom hidden inside!</p>
+        <div class="answer-form">
+          <label>▶ SITUATION 1</label>
+          <textarea id="g3-a3a" placeholder="Hint at a food or colour idiom without naming it..."></textarea>
+          <label>▶ SITUATION 2</label>
+          <textarea id="g3-a3b" placeholder="Second situation..."></textarea>
+          <button class="submit-btn" onclick="finalSubmit('g3')">🔍 SUBMIT CASE FILE — MISSION COMPLETE!</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="success-banner" id="g3-success">
+      <span class="checkmark">🏆</span>
+      CASE CLOSED! «THE WOLVES» HAVE CRACKED THE CODE!<br>
+      <span style="font-size:13px;opacity:0.8;">Prepare to present your situations to other groups.</span>
+    </div>
+  </div>
+
+  <!-- GROUP 4 -->
+  <div class="quest-card" id="group-4">
+    <div class="card-header">
+      <div class="badge">🦅</div>
+      <div class="card-header-text">
+        <h2>Group 4 · «The Eagles»</h2>
+        <p>Weather &amp; Nature Idioms · Case File D</p>
+      </div>
+      <div class="classified">TOP SECRET</div>
+    </div>
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('g4',1)">📋 Stage 1</button>
+      <button class="tab-btn" onclick="switchTab('g4',2)">🔎 Stage 2</button>
+      <button class="tab-btn" onclick="switchTab('g4',3)">✏️ Stage 3</button>
+    </div>
+    <div class="progress-area">
+      <div class="progress-label">Mission progress</div>
+      <div class="progress-bar"><div class="progress-fill" id="g4-progress" style="width:33%"></div></div>
+    </div>
+
+    <div class="tab-content active" id="g4-tab1">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">1</span>
+          Identify the Suspects — Sort these idioms!
+          <span class="stage-time">⏱ 5 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">8 weather/nature idioms. Write which natural element is used and explain the meaning.</p>
+        <div class="idioms-grid">
+          <div class="idiom-card"><div class="en">Under the weather</div><div class="hint">Element + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Every cloud has a silver lining</div><div class="hint">Element + meaning?</div></div>
+          <div class="idiom-card"><div class="en">A storm in a teacup</div><div class="hint">Element + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Take by storm</div><div class="hint">Element + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Bury one's head in the sand</div><div class="hint">Element + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Beat around the bush</div><div class="hint">Element + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Make hay while the sun shines</div><div class="hint">Element + meaning?</div></div>
+          <div class="idiom-card"><div class="en">Come rain or shine</div><div class="hint">Element + meaning?</div></div>
+        </div>
+        <div class="answer-form">
+          <label>▶ YOUR ANSWER: Natural element + meaning</label>
+          <textarea id="g4-a1" placeholder="1. Under the weather — element: weather — meaning: feeling ill&#10;2. ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g4',1)">✓ SAVE &amp; CONTINUE TO STAGE 2 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="g4-tab2">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">2</span>
+          Catch the Liar — Find the mistake!
+          <span class="stage-time">⏱ 8 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Spot the incorrect usage and correct it!</p>
+        <div class="error-item">1. <span class="error-mark">She was feeling under the weather, so she ran a marathon that afternoon.</span></div>
+        <div class="error-item">2. <span class="error-mark">The new teacher took the school by storm — the students disliked her immediately.</span></div>
+        <div class="error-item">3. <span class="error-mark">Stop burying your head in the sand — you've dealt with the problem brilliantly!</span></div>
+        <div class="error-item">4. <span class="error-mark">Every cloud has a silver lining — this situation is hopeless and will never get better.</span></div>
+        <div class="error-item">5. <span class="error-mark">He always beats around the bush: he gets straight to the point immediately.</span></div>
+        <div class="answer-form">
+          <label>▶ YOUR CORRECTIONS</label>
+          <textarea id="g4-a2" placeholder="1. Error: ... → Correction: ...&#10;2. ..."></textarea>
+          <button class="submit-btn" onclick="saveAnswer('g4',2)">✓ SAVE &amp; CONTINUE TO STAGE 3 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="g4-tab3">
+      <div class="stage">
+        <div class="stage-title">
+          <span class="stage-num">3</span>
+          Create Your Own Clue!
+          <span class="stage-time">⏱ 7 min</span>
+        </div>
+        <p class="note" style="margin-bottom:10px;">Create 2 classroom situations with a hidden weather/nature idiom!</p>
+        <div class="answer-form">
+          <label>▶ SITUATION 1</label>
+          <textarea id="g4-a3a" placeholder="Hint at a weather or nature idiom..."></textarea>
+          <label>▶ SITUATION 2</label>
+          <textarea id="g4-a3b" placeholder="Second situation..."></textarea>
+          <button class="submit-btn" onclick="finalSubmit('g4')">🔍 SUBMIT CASE FILE — MISSION COMPLETE!</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="success-banner" id="g4-success">
+      <span class="checkmark">🏆</span>
+      CASE CLOSED! «THE EAGLES» HAVE CRACKED THE CODE!<br>
+      <span style="font-size:13px;opacity:0.8;">Prepare to present your situations to other groups.</span>
+    </div>
+  </div>
+
+</div><!-- main-area -->
+
+<script>
+let activeGroup = null;
+
+function selectGroup(n) {
+  // Hide all cards
+  ['group-1','group-2','group-3','group-4','welcome'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.display = 'none'; el.classList.remove('visible'); }
+  });
+  // Deactivate buttons
+  document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('active'));
+  // Show selected
+  const card = document.getElementById('group-' + n);
+  if (card) { card.style.display = 'block'; card.classList.add('visible'); }
+  document.querySelectorAll('.group-btn')[n-1].classList.add('active');
+  activeGroup = 'g' + n;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchTab(group, stage) {
+  // Update tab buttons
+  const card = document.getElementById('group-' + group.replace('g',''));
+  const tabs = card.querySelectorAll('.tab-btn');
+  tabs.forEach((t,i) => t.classList.toggle('active', i === stage-1));
+  // Update content
+  for (let i = 1; i <= 3; i++) {
+    const tc = document.getElementById(group + '-tab' + i);
+    if (tc) tc.classList.toggle('active', i === stage);
+  }
+}
+
+function saveAnswer(group, stage) {
+  const key = group + '-a' + stage;
+  const val = document.getElementById(key) ? document.getElementById(key).value.trim() : '';
+  if (!val) { alert('Please write your answer before continuing!'); return; }
+  // Progress
+  const prog = document.getElementById(group + '-progress');
+  if (stage === 1) prog.style.width = '66%';
+  if (stage === 2) prog.style.width = '100%';
+  // Move to next tab
+  switchTab(group, stage + 1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function finalSubmit(group) {
+  const a = document.getElementById(group + '-a3a') ? document.getElementById(group + '-a3a').value.trim() : '';
+  const b = document.getElementById(group + '-a3b') ? document.getElementById(group + '-a3b').value.trim() : '';
+  if (!a || !b) { alert('Please write both situations before submitting!'); return; }
+  const success = document.getElementById(group + '-success');
+  if (success) { success.classList.add('show'); success.scrollIntoView({ behavior: 'smooth' }); }
+}
+</script>
+</body>
+</html>
